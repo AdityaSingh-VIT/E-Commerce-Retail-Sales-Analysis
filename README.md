@@ -1,5 +1,7 @@
 # E-Commerce & Retail Sales Analysis
 
+**Live Interactive Dashboard:** https://ecommerce-sql-analysis.onrender.com
+
 An end-to-end **SQL Data Analytics & Interactive BI Dashboard** project built around a 4-table normalized e-commerce database. It combines clean, modular **PostgreSQL** scripts for data validation, KPI calculation, and customer behavior analysis with a **FastAPI + SQLite interactive web frontend** for adding new records, auditing data quality live, visualizing trends, and running custom SQL queries.
 
 ---
@@ -116,6 +118,8 @@ Open **http://127.0.0.1:8000** in your browser to:
 - **SQL Scripts & Playground:** Browse `01`–`04` SQL scripts and execute live read-only `SELECT` / `WITH` queries.
 
 ### Option B: Deploy on Render
+
+Live deployment: https://ecommerce-sql-analysis.onrender.com
 
 1. Push `ecommerce-sql-analysis/` to a GitHub repository.
 2. In Render, choose **New + → Blueprint** (uses `render.yaml`) or **New + → Web Service**:
