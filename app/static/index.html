@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Commerce &amp; Retail Sales Analysis</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">SQL</div>
+        <div>
+          <h1>E-Commerce &amp; Retail Sales Analysis</h1>
+          <p class="subtitle">4-Table Relational Warehouse &bull; Data Quality Audit &bull; Revenue, Margin &amp; Retention Analytics</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="health-pill" class="health-pill health-ok">Audit: Checking...</span>
+        <button id="btn-reset-db" class="btn btn-outline" title="Restore original seed dataset">Reset Seed DB</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="overview">Overview &amp; Trends</button>
+      <button class="tab" data-tab="customers">Customers &amp; Products</button>
+      <button class="tab" data-tab="populate">Populate Data</button>
+      <button class="tab" data-tab="audit">Data Quality Audit</button>
+      <button class="tab" data-tab="sql">SQL Scripts &amp; Playground</button>
+    </nav>
+
+    <!-- Global Filters (visible on analytical tabs) -->
+    <section id="filter-bar" class="filter-bar card">
+      <div class="filter-group">
+        <label for="filter-region">Region</label>
+        <select id="filter-region"><option value="All">All Regions</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-category">Category</label>
+        <select id="filter-category"><option value="All">All Categories</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-start">Start Date</label>
+        <input id="filter-start" type="date" />
+      </div>
+      <div class="filter-group">
+        <label for="filter-end">End Date</label>
+        <input id="filter-end" type="date" />
+      </div>
+      <div class="filter-actions">
+        <button id="btn-apply-filters" class="btn btn-primary">Apply Filters</button>
+        <button id="btn-clear-filters" class="btn btn-ghost">Clear</button>
+      </div>
+    </section>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- TAB 1: Overview & Trends -->
+    <main id="tab-overview" class="tab-panel active">
+      <section id="kpi-grid" class="kpi-grid"></section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Monthly Net Revenue &amp; MoM Growth</h2>
+              <p class="muted">Completed orders aggregated by month with LAG() growth %</p>
+            </div>
+          </div>
+          <div id="monthly-chart" class="chart-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Category Performance &amp; Return Rates</h2>
+              <p class="muted">Net revenue, gross margin %, average discount, and return rate</p>
+            </div>
+          </div>
+          <div id="category-chart" class="chart-box"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Monthly Revenue &amp; Margin Breakdown</h2>
+            <p class="muted">SQL Phase 2 output (`03_kpi_and_revenue.sql`)</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="monthly-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th class="num">Orders</th>
+                <th class="num">Units</th>
+                <th class="num">Net Revenue</th>
+                <th class="num">Gross Profit</th>
+                <th class="num">Gross Margin %</th>
+                <th class="num">MoM Growth %</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Executive Summary &amp; Business Recommendations</h2>
+            <p class="muted">Auto-generated insights derived from live query outputs</p>
+          </div>
+        </div>
+        <div id="recommendations-grid" class="rec-grid"></div>
+      </section>
+    </main>
+
+    <!-- TAB 2: Customers & Products -->
+    <main id="tab-customers" class="tab-panel">
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Repeat Buyer vs. One-Time Buyer Share</h2>
+              <p class="muted">Customer retention &amp; revenue concentration</p>
+            </div>
+          </div>
+          <div id="buyer-segments-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Regional AOV &amp; Basket Size</h2>
+              <p class="muted">Order totals aggregated per order CTE, then averaged by region</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="regional-table">
+              <thead>
+                <tr>
+                  <th>Region</th>
+                  <th class="num">Orders</th>
+                  <th class="num">Avg Basket</th>
+                  <th class="num">AOV</th>
+                  <th class="num">Net Revenue</th>
+                  <th class="num">Gross Profit</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Top 3 Products per Category (DENSE_RANK)</h2>
+              <p class="muted">Ranked by total net profit within each department</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="top-products-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th class="num">Rank</th>
+                  <th>Product</th>
+                  <th class="num">Units</th>
+                  <th class="num">Net Revenue</th>
+                  <th class="num">Total Profit</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Top Customers by Lifetime Spend</h2>
+              <p class="muted">Highest-value completed-order customers</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="top-customers-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Region</th>
+                  <th class="num">Orders</th>
+                  <th class="num">Units</th>
+                  <th class="num">Lifetime Spend</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 3: Populate Data -->
+    <main id="tab-populate" class="tab-panel">
+      <section class="grid-2">
+        <!-- Create Order Form -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Add New Order</h2>
+              <p class="muted">Insert a transaction into `orders` and `order_items`</p>
+            </div>
+          </div>
+          <form id="form-order" class="form-stack">
+            <div class="form-row">
+              <div class="field">
+                <label for="order-customer">Customer</label>
+                <select id="order-customer" required></select>
+              </div>
+              <div class="field">
+                <label for="order-date">Order Date</label>
+                <input id="order-date" type="date" required />
+              </div>
+              <div class="field">
+                <label for="order-status">Status</label>
+                <select id="order-status">
+                  <option value="Completed">Completed</option>
+                  <option value="Returned">Returned</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="line-items-header">
+              <strong>Order Line Items</strong>
+              <button type="button" id="btn-add-line" class="btn btn-outline btn-sm">+ Add Product Line</button>
+            </div>
+            <div id="order-lines"></div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="order-bypass" />
+              <span>Allow unvalidated insert (use to test Phase 1 Data Quality Audit rules)</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary">Save Order</button>
+          </form>
+        </div>
+
+        <!-- Add Customer & Product Forms -->
+        <div class="stack-gap">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Add New Customer</h2>
+                <p class="muted">Insert a record into `customers`</p>
+              </div>
+            </div>
+            <form id="form-customer" class="form-stack">
+              <div class="form-row">
+                <div class="field">
+                  <label for="cust-name">Full Name</label>
+                  <input id="cust-name" type="text" placeholder="e.g. Jordan Lee" required />
+                </div>
+                <div class="field">
+                  <label for="cust-email">Email</label>
+                  <input id="cust-email" type="email" placeholder="jordan.lee@example.com" required />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="cust-region">Region</label>
+                  <select id="cust-region">
+                    <option value="North">North</option>
+                    <option value="West">West</option>
+                    <option value="East">East</option>
+                    <option value="South">South</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="cust-signup">Signup Date</label>
+                  <input id="cust-signup" type="date" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Add Customer</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Add New Product</h2>
+                <p class="muted">Insert a SKU into `products`</p>
+              </div>
+            </div>
+            <form id="form-product" class="form-stack">
+              <div class="form-row">
+                <div class="field">
+                  <label for="prod-name">Product Name</label>
+                  <input id="prod-name" type="text" placeholder="e.g. USB-C Travel Hub" required />
+                </div>
+                <div class="field">
+                  <label for="prod-category">Category</label>
+                  <select id="prod-category">
+                    <option value="Electronics">Electronics</option>
+                    <option value="Home & Office">Home &amp; Office</option>
+                    <option value="Apparel">Apparel</option>
+                    <option value="Accessories">Accessories</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="prod-cost">Unit Cost ($)</label>
+                  <input id="prod-cost" type="number" step="0.01" min="0" placeholder="25.00" required />
+                </div>
+                <div class="field">
+                  <label for="prod-price">Selling Price ($)</label>
+                  <input id="prod-price" type="number" step="0.01" min="0.01" placeholder="69.00" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Add Product</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bulk CSV Import -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Bulk CSV Import</h2>
+            <p class="muted">Upload a `.csv` file or paste CSV rows to populate multiple records at once</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="btn-sample-csv" class="btn btn-outline btn-sm">Load Sample CSV</button>
+          </div>
+        </div>
+        <form id="form-csv" class="form-stack">
+          <div class="form-row">
+            <div class="field">
+              <label for="csv-target">Target Table</label>
+              <select id="csv-target">
+                <option value="orders">Orders + Line Items</option>
+                <option value="customers">Customers</option>
+                <option value="products">Products</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="csv-file">Upload CSV File (optional)</label>
+              <input id="csv-file" type="file" accept=".csv,text/csv" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="csv-text">CSV Content</label>
+            <textarea id="csv-text" rows="5" placeholder="customer_id,order_date,order_status,product_id,quantity,discount_pct"></textarea>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="csv-bypass" />
+            <span>Allow unvalidated CSV import (for testing audit rules)</span>
+          </label>
+          <button type="submit" class="btn btn-primary">Import CSV Rows</button>
+        </form>
+      </section>
+
+      <!-- Recent Orders Table -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Recent Orders</h2>
+            <p class="muted">Change an order status directly to observe real-time impact on revenue &amp; return rates</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="recent-orders-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Region</th>
+                <th>Date</th>
+                <th class="num">Lines</th>
+                <th class="num">Units</th>
+                <th class="num">Net Value</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 4: Data Quality Audit -->
+    <main id="tab-audit" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Phase 1: Data Quality &amp; Integrity Audit</h2>
+            <p class="muted">Live checks modeled on `02_data_validation.sql`</p>
+          </div>
+          <div class="btn-row">
+            <button id="btn-inject-issues" class="btn btn-outline">Inject Sample Dirty Rows</button>
+            <button id="btn-auto-clean" class="btn btn-primary">Auto-Clean Anomalies</button>
+            <button id="btn-refresh-audit" class="btn btn-ghost">Re-Run Audit</button>
+          </div>
+        </div>
+        <div id="audit-banner" class="audit-banner"></div>
+        <div class="table-wrap">
+          <table id="audit-checks-table">
+            <thead>
+              <tr>
+                <th>Check</th>
+                <th>Category</th>
+                <th>Rule Description</th>
+                <th class="num">Issues</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Order Status Isolation</h2>
+              <p class="muted">`Completed` feeds net revenue; `Returned` feeds return rates</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="status-breakdown-table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th class="num">Orders</th>
+                  <th class="num">Share %</th>
+                  <th class="num">Net Value</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Anomalous Records Inspector</h2>
+              <p class="muted">Inspect and delete rows failing validation rules</p>
+            </div>
+          </div>
+          <div id="anomalies-box"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 5: SQL Scripts & Playground -->
+    <main id="tab-sql" class="tab-panel">
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Portfolio SQL Scripts</h2>
+              <p class="muted">PostgreSQL scripts inside `ecommerce-sql-analysis/`</p>
+            </div>
+            <select id="sql-file-select"></select>
+          </div>
+          <pre id="sql-file-viewer" class="code-viewer"></pre>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Live Read-Only SQL Playground</h2>
+              <p class="muted">Run `SELECT` or `WITH` queries directly against the live database</p>
+            </div>
+            <select id="sql-preset-select">
+              <option value="">Load Preset Query...</option>
+              <option value="monthly">Monthly Net Revenue &amp; MoM Growth (LAG)</option>
+              <option value="top_products">Top 3 Profitable Products per Category (DENSE_RANK)</option>
+              <option value="repeat">Repeat vs. One-Time Buyers</option>
+              <option value="returns">Category Return Rates &amp; Discounts</option>
+            </select>
+          </div>
+          <textarea id="sql-query-input" rows="10" class="code-input"></textarea>
+          <div class="btn-row" style="margin-top: 10px;">
+            <button id="btn-run-sql" class="btn btn-primary">Run Query</button>
+          </div>
+          <div id="sql-run-status" class="muted" style="margin-top: 10px;"></div>
+          <div class="table-wrap" style="margin-top: 10px;">
+            <table id="sql-result-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
